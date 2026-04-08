@@ -80,7 +80,8 @@
         }
 
         .paisaje-texto img {
-            height: 768px;
+            /* REDUCIDO 80%: de 768px a 154px */
+            height: 154px;
             width: auto;
             margin: 0 20px;
         }
@@ -200,8 +201,9 @@
         /* --- MOTOS --- */
         .moto-contenedor {
             position: absolute;
-            width: 325px;
-            height: 325px;
+            /* REDUCIDO 80%: de 325px a 65px */
+            width: 65px;
+            height: 65px;
             cursor: pointer;
             display: flex;
             flex-direction: column;
@@ -212,20 +214,21 @@
         }
 
         .moto-img {
-            width: 225px;
+            /* REDUCIDO 80%: de 225px a 45px */
+            width: 45px;
             height: auto;
             display: block;
         }
 
         .numero-moto {
-            margin-top: 10px;
-            font-size: 32px;
+            margin-top: 2px; /* Ajuste margen para tamaño pequeño */
+            font-size: 10px; /* Reducido tamaño fuente número */
             font-weight: 700;
             background: #37474f;
             color: white;
-            padding: 4px 20px;
-            border-radius: 20px;
-            border: 4px solid white;
+            padding: 1px 4px; /* Ajuste padding */
+            border-radius: 4px; /* Ajuste radio borde */
+            border: 1px solid white; /* Ajuste grosor borde */
             white-space: nowrap;
         }
 
@@ -293,7 +296,7 @@
 <script>
     const TIEMPO_MAX = 30;
     const MAX_NIVELES = 50;
-    const MOTO_SIZE = 325; 
+    const MOTO_SIZE = 65; // TAMAÑO ACTUALIZADO PARA REBOTE CORRECTO
 
     let puntos = 0;
     let nivelActual = 1;
@@ -359,7 +362,7 @@
             const motoNum = (i % 5) + 1;
             div.innerHTML = `
                 <img src="moto${motoNum}.png" class="moto-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                <div class="moto-fallback" style="display:none; font-size: 140px;">🏍️</div>
+                <div class="moto-fallback" style="display:none; font-size: 30px;">🏍️</div>
                 <div class="numero-moto">${val.toFixed(2).replace('.', ',')}</div>
             `;
             
