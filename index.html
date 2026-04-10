@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MotoAmigos: Gran Premio Decimal</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
     <style>
@@ -20,9 +20,6 @@
             height: 100vh;
             width: 100vw;
             color: #333;
-            /* Evita que el navegador mueva la pantalla al tocar */
-            touch-action: none;
-            -webkit-text-size-adjust: none;
         }
 
         /* --- NUBES --- */
@@ -80,8 +77,7 @@
         }
 
         .paisaje-texto img {
-            /* REDUCIDO 80%: de 768px a 154px */
-            height: 154px;
+            height: 768px;
             width: auto;
             margin: 0 20px;
         }
@@ -183,7 +179,7 @@
             color: #d32f2f;
         }
 
-        /* --- MENSAJE POP --- */
+        /* --- MENSAJE POP (ACTUALIZADO) --- */
         #mensaje-pop {
             position: fixed;
             top: 50%;
@@ -195,40 +191,40 @@
             pointer-events: none;
             display: none;
             color: #ffeb3b;
-            text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+            text-shadow: 
+                -2px -2px 0 #000,  
+                 2px -2px 0 #000,
+                -2px  2px 0 #000,
+                 2px  2px 0 #000;
         }
 
         /* --- MOTOS --- */
         .moto-contenedor {
             position: absolute;
-            /* REDUCIDO 80%: de 325px a 65px */
-            width: 65px;
-            height: 65px;
+            width: 325px;
+            height: 325px;
             cursor: pointer;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            /* Mejora el toque en móviles */
-            -webkit-tap-highlight-color: transparent;
         }
 
         .moto-img {
-            /* REDUCIDO 80%: de 225px a 45px */
-            width: 45px;
+            width: 225px;
             height: auto;
             display: block;
         }
 
         .numero-moto {
-            margin-top: 2px; /* Ajuste margen para tamaño pequeño */
-            font-size: 10px; /* Reducido tamaño fuente número */
+            margin-top: 10px;
+            font-size: 32px;
             font-weight: 700;
             background: #37474f;
             color: white;
-            padding: 1px 4px; /* Ajuste padding */
-            border-radius: 4px; /* Ajuste radio borde */
-            border: 1px solid white; /* Ajuste grosor borde */
+            padding: 4px 20px;
+            border-radius: 20px;
+            border: 4px solid white;
             white-space: nowrap;
         }
 
@@ -251,12 +247,12 @@
     <div id="pantalla-inicio" class="overlay">
         <h1>🏁 MOTOAMIGOS: GP DECIMAL 🏁</h1>
         <div style="max-width: 500px; font-size: 20px; line-height: 1.5;">
-            <p>Usa la tablet en posición horizontal.</p>
-            <p>1. Mira la descomposición superior.</p>
-            <p>2. ¡Toca la moto correcta!</p>
-            <p>3. Tienes 30 segundos.</p>
+            <p>1. Mira la descomposición en el panel superior.</p>
+            <p>2. ¡Busca la moto con el número correcto!</p>
+            <p>3. Tienes 30 segundos por pantalla.</p>
+            <p>4. Acierto: +10 puntos | Fallo: -1 punto.</p>
         </div>
-        <button class="btn-play" onclick="empezarJuego()">¡ARRANCAR!</button>
+        <button class="btn-play" onclick="empezarJuego()">¡ARRANCAR MOTOS!</button>
     </div>
 
     <div id="ui-superior">
@@ -275,8 +271,8 @@
     <div id="mensaje-pop"></div>
 
     <div id="pantalla-final" class="overlay" style="display:none;">
-        <h1 id="titulo-final">FIN DE CARRERA</h1>
-        <h2 style="font-size: 40px;">PUNTOS: <span id="puntos-final">0</span></h2>
+        <h1 id="titulo-final">CARRERA TERMINADA</h1>
+        <h2 style="font-size: 40px;">PUNTUACIÓN: <span id="puntos-final">0</span></h2>
         <button class="btn-play" onclick="location.reload()">REINTENTAR</button>
     </div>
 
@@ -296,7 +292,7 @@
 <script>
     const TIEMPO_MAX = 30;
     const MAX_NIVELES = 50;
-    const MOTO_SIZE = 65; // TAMAÑO ACTUALIZADO PARA REBOTE CORRECTO
+    const MOTO_SIZE = 325; 
 
     let puntos = 0;
     let nivelActual = 1;
@@ -305,13 +301,48 @@
     let juegoActivo = false;
     let timerInterval;
 
-    function empezarJuego() {
-        // Pedir pantalla completa en móviles (opcional, mejora la experiencia)
-        if (document.documentElement.requestFullscreen) {
-            document.documentElement.requestFullscreen().catch(() => {});
+    // Variables de Sonido Web API
+    let audioCtx;
+    let audioIniciado = false;
+    let engineNodes = [];
+
+    function initSonidoMotores() {
+        if (audioIniciado) return;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.1; // Volumen bajo general para evitar estridencias
+        masterGain.connect(audioCtx.destination);
+
+        // Crear 5 "motores" (osciladores)
+        for(let i = 0; i < 5; i++) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth'; // Tono áspero simulando motor
+            
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            // FILTRO MUCHO MÁS ALTO PARA DEJAR PASAR FRECUENCIAS MÁS AGUDAS
+            filter.frequency.value = 600 + (i * 40); 
+            filter.Q.value = 4; // Resonancia para enfatizar el sonido de motor
+
+            // Panner para posicionar el sonido estéreo
+            const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : audioCtx.createPanner();
+            if(panner.pan) panner.pan.value = 0;
+
+            osc.connect(filter);
+            filter.connect(panner);
+            panner.connect(masterGain);
+            
+            osc.start();
+            engineNodes.push({ osc, panner });
         }
+        audioIniciado = true;
+    }
+
+    function empezarJuego() {
         document.getElementById('pantalla-inicio').style.display = 'none';
         juegoActivo = true;
+        initSonidoMotores(); // Inicializamos sonido con la interacción del usuario
         generarNivel();
         iniciarTimer();
         mover();
@@ -362,7 +393,7 @@
             const motoNum = (i % 5) + 1;
             div.innerHTML = `
                 <img src="moto${motoNum}.png" class="moto-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                <div class="moto-fallback" style="display:none; font-size: 30px;">🏍️</div>
+                <div class="moto-fallback" style="display:none; font-size: 140px;">🏍️</div>
                 <div class="numero-moto">${val.toFixed(2).replace('.', ',')}</div>
             `;
             
@@ -377,13 +408,7 @@
             };
 
             div.style.zIndex = Math.floor(obj.y);
-            // Touchend funciona mejor en móviles que onclick a veces
-            div.addEventListener('touchend', (e) => {
-                e.preventDefault();
-                checkRespuesta(val, correctNum, obj);
-            });
             div.onclick = () => checkRespuesta(val, correctNum, obj);
-
             area.appendChild(div);
             cascos.push(obj);
         });
@@ -414,14 +439,14 @@
             bar.style.width = porcentaje + "%";
             if(porcentaje < 30) bar.style.background = "#f44336";
             else bar.style.background = "#4caf50";
-            if(tiempoRestante <= 0) finalizarJuego("¡TIEMPO AGOTADO!");
+            if(tiempoRestante <= 0) finalizarJuego("¡SE ACABÓ EL TIEMPO!");
         }, 100);
     }
 
     function mover() {
         if(!juegoActivo) return;
         const maxX = window.innerWidth - MOTO_SIZE;
-        cascos.forEach(c => {
+        cascos.forEach((c, i) => { 
             c.x += c.vx; 
             if (c.x <= 0) {
                 c.x = 0; 
@@ -431,6 +456,23 @@
                 c.vx = -Math.abs(c.vx); 
             }
             c.el.style.transform = `translate(${c.x}px, ${c.y}px)`;
+
+            // --- LÓGICA DE ACTUALIZACIÓN DE AUDIO ---
+            if (audioIniciado && engineNodes[i]) {
+                // FRECUENCIA BASE MÁS AGUDA Y MULTIPLICADOR MAYOR PARA ACELERACIONES MÁS NOTABLES
+                let rpmBase = 250 + (Math.abs(c.vx) * 40);
+                
+                // OSCILACIÓN COMPUESTA: Más larga, menos predecible y no tan cíclica rápida
+                let variacionAceleracion = Math.sin(Date.now() / 1800 + i) * 35 + Math.sin(Date.now() / 3100 + i * 2) * 25;
+                
+                engineNodes[i].osc.frequency.setTargetAtTime(rpmBase + variacionAceleracion, audioCtx.currentTime, 0.1);
+                
+                // Mueve el sonido de izquierda a derecha según la posición en la pantalla
+                let panValue = (c.x / maxX) * 2 - 1; 
+                if(engineNodes[i].panner.pan) {
+                    engineNodes[i].panner.pan.setTargetAtTime(panValue, audioCtx.currentTime, 0.1);
+                }
+            }
         });
         requestAnimationFrame(mover);
     }
@@ -445,6 +487,7 @@
     function finalizarJuego(motivo) {
         juegoActivo = false;
         clearInterval(timerInterval);
+        if (audioCtx) audioCtx.suspend(); // Detener sonidos al terminar
         document.getElementById('titulo-final').innerText = motivo;
         document.getElementById('puntos-final').innerText = puntos;
         document.getElementById('pantalla-final').style.display = 'flex';
